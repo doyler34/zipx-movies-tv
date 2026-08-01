@@ -1,59 +1,84 @@
 # Zipx Movies
 
-A native Amazon Fire TV / Android TV streaming app, built with Kotlin and Jetpack Compose for TV.
+A native Amazon Fire TV / Android TV streaming app built with Kotlin and Jetpack Compose for TV.
 
-This repository currently contains a starter scaffold: a dark home screen with the
-"Zipx Movies" title and one focusable "Browse Movies" button, wired up for D-pad
-and Firestick remote navigation. No movie browsing/playback features are implemented yet.
+The codebase is adapted from Google's official
+[JetStreamCompose](https://github.com/android/tv-samples/tree/main/JetStreamCompose) TV sample
+(Apache 2.0 — see [LICENSES.md](LICENSES.md) and the per-file license headers), rebranded and
+restructured as the foundation for Zipx Movies. It keeps the sample's proven TV architecture:
+Compose for TV components, D-pad focus management, featured hero carousel, horizontal content
+rows, immersive movie cards, and Navigation Compose.
+
+## Current status
+
+Working base template. The app launches on Android TV / Fire TV with mock catalog data
+(bundled JSON assets) and supports full remote navigation:
+
+- **Dashboard** with top navigation: Home, Categories, Movies, TV Shows, My List, Search
+- **Home** — featured carousel, trending/top-10 rows
+- **Movie details** — backdrop, metadata, cast & crew, similar titles
+- **Native video player** — Media3/ExoPlayer with TV transport controls
+- **Search**, **Categories**, **My List** (favourites), **Profile/Settings** sections
+- **Placeholders** wired into navigation for TV show details (season/episode picker)
+  and a WebView-based player
+
+Not yet implemented (next phases): TMDB integration, real season/episode data,
+Continue Watching persistence, full settings, web player provider support.
 
 ## Tech stack
 
-- Kotlin
-- Jetpack Compose + [Compose for TV](https://developer.android.com/jetpack/androidx/releases/tv) (`androidx.tv:tv-material`, `androidx.tv:tv-foundation`)
-- [Media3 / ExoPlayer](https://developer.android.com/media/media3/exoplayer) (dependency wired in for upcoming playback work)
-- Android WebView support (`INTERNET` permission declared, ready for embedded web content)
-- Gradle Kotlin DSL, with dependency versions managed in `gradle/libs.versions.toml`
+- Kotlin 2.1, Gradle Kotlin DSL, AGP 8.8
+- Jetpack Compose + [Compose for TV](https://developer.android.com/jetpack/androidx/releases/tv) (`androidx.tv:tv-material`)
+- [Media3 / ExoPlayer](https://developer.android.com/media/media3/exoplayer)
+- Hilt dependency injection, ViewModels, StateFlow, Navigation Compose
+- Coil for images, kotlinx.serialization for JSON
 
 ## Project configuration
 
-- Package / application ID: `com.zipx.movies.tv`
-- Minimum SDK: 23
-- Target/compile SDK: 35 (Android 15)
-- Landscape-only, TV launcher (Leanback) support, no touchscreen required
-- D-pad / remote navigation only — no touch-specific UI
-
-## Project structure
-
-```
-app/src/main/java/com/zipx/movies/tv/
-├── ZipxApplication.kt        # Application entry point
-├── MainActivity.kt           # Single activity, hosts Compose content + remote key logging
-├── input/
-│   └── RemoteKeyHandler.kt   # Recognises/logs D-pad, play/pause, rewind, FF, back key events
-└── ui/
-    ├── HomeScreen.kt         # Dark home screen: title + focusable "Browse Movies" button
-    └── theme/
-        ├── Color.kt
-        └── Theme.kt
-```
-
-## Remote control support
-
-- Full D-pad navigation (up/down/left/right/center) via standard Compose focus handling.
-- The "Browse Movies" button requests focus on launch and shows a visible highlight border
-  when focused, so D-pad center / Enter can select it immediately.
-- `MainActivity` logs D-pad, play/pause, rewind, fast-forward, and back key events
-  (tag `ZipxRemoteInput`) as a foundation for wiring up real playback controls later.
+- Application ID / namespace: `com.zipx.movies.tv`
+- minSdk 23 (covers older Fire OS hardware) · compile/target SDK 35
+- Landscape-only, Leanback launcher entry, touchscreen not required
+- No Google Play Services dependencies — Fire TV compatible
 
 ## Building
 
-Open the project in Android Studio (Ladybug or newer) and run it on an Android TV
-emulator, a Fire TV device, or an Android TV device. Alternatively, from the command line:
+Requires Android Studio (Ladybug or newer) or a JDK 17+ command line with the Android SDK
+(platform 35) installed.
 
 ```
 ./gradlew assembleDebug
 ```
 
-## Status
+Install on a device (Fire TV: enable ADB debugging in Developer Options):
 
-Early scaffold only — no movie catalog, browsing, or playback screens yet.
+```
+adb connect <fire-tv-ip>:5555
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Module layout
+
+```
+app/src/main/java/com/zipx/movies/tv/
+├── MainActivity.kt              # Single activity; splash screen + remote key logging
+├── ZipxMoviesApplication.kt     # Hilt application
+├── data/                        # Entities, JSON models, repositories (mock asset-backed)
+└── presentation/
+    ├── App.kt                   # Root NavHost
+    ├── common/                  # Shared cards, rows, loading/error views
+    ├── screens/                 # dashboard, home, movies, shows, search,
+    │                            # favourites, profile, videoPlayer, webPlayer…
+    ├── theme/                   # TV theme, typography, focus styling
+    └── utils/                   # Focus/scroll helpers, gradients, padding
+```
+
+## TMDB (upcoming)
+
+The TMDB API layer will read its key from `local.properties` (never committed):
+
+```
+# local.properties
+TMDB_API_KEY=your_key_here
+```
+
+Without a key the app will continue to run on bundled mock data.
